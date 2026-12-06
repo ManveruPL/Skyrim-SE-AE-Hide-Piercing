@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "hide-piercing",
+  "version-string": "1.0.0",
+  "description": "SKSE plugin that visually hides configured armor slots when trigger slots are occupied.",
+  "dependencies": [
+    "directxmath",
+    "directxtk",
+    "rapidcsv",
+    "simpleini",
+    {
+      "name": "spdlog",
+      "default-features": false,
+      "features": [
+        "wchar"
+      ]
+    },
+    "xbyak"
+  ],
+  "builtin-baseline": "114d9fe62faf35856b45cf55cb93b57028a45d63"
+}

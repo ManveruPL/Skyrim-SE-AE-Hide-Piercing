@@ -1,0 +1,7 @@
+<fomod>
+    <Name>Hide Piercing</Name>
+    <Author>Maneru</Author>
+    <Version>1.0.0</Version>
+    <Website></Website>
+    <Description>Purely visual SKSE plugin that automatically hides configured piercing/accessory armor slots (Nipples, Belly, Labia) whenever clothing, armor, or underwear is equipped—without unequipping items. Supports Skyrim SE 1.5.x, AE 1.6.x, and AE 1.7.x via CommonLibSSE-NG, with optional SKSE Menu Framework integration.</Description>
+</fomod>

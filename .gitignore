@@ -1,0 +1,10 @@
+build/
+vcpkg_installed/
+out/
+.vs/
+*.user
+*.suo
+*.log
+
+# FOMOD unpacked staging & generated zip (release artifacts go to GitHub Releases / Nexus)
+fianl_mod/

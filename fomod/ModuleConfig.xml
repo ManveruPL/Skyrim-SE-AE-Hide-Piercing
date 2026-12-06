@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+    <moduleName>Hide Piercing</moduleName>
+    <installSteps order="Explicit">
+        <installStep name="Hide Piercing Setup">
+            <optionalFileGroups order="Explicit">
+                <group name="1. Skyrim Version" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Skyrim AE 1.7.x (1.7.99 / 1.7.104+)">
+                            <description>Multi-version CommonLibSSE-NG build with full support for Skyrim 1.7.99 and 1.7.104+. Requires Address Library for SKSE Plugins (1.7.x).</description>
+                            <typeDescriptor>
+                                <type name="Recommended" />
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Skyrim AE 1.6.x (1.6.317 - 1.6.1179)">
+                            <description>Multi-version CommonLibSSE-NG build compatible with Skyrim Anniversary Edition 1.6.x (Steam / GOG). Requires Address Library for SKSE Plugins (1.6.x).</description>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Skyrim SE 1.5.x (1.5.97)">
+                            <description>Multi-version CommonLibSSE-NG build compatible with Skyrim Special Edition 1.5.97. Requires Address Library for SKSE Plugins (1.5.x).</description>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+                <group name="2. In-Game Settings Menu (SKSE Menu Framework)" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Enable SKSE Menu Framework UI">
+                            <description>Includes in-game settings and an Equipped Slots Inspector under SKSE Menu Framework (if SKSE Menu Framework is installed). Still works fine without SMF installed.</description>
+                            <files>
+                                <file source="variants\with_menu\SKSE\Plugins\HidePiercing.dll" destination="SKSE\Plugins\HidePiercing.dll" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Recommended" />
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Disable SKSE Menu Framework UI (INI Only)">
+                            <description>Installs the headless build without SKSE Menu Framework registration. Configure everything via Data\SKSE\Plugins\HidePiercing.ini.</description>
+                            <files>
+                                <file source="variants\no_menu\SKSE\Plugins\HidePiercing.dll" destination="SKSE\Plugins\HidePiercing.dll" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Optional" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+                <group name="3. Default Configuration" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Install default HidePiercing.ini">
+                            <description>Installs the default configuration (Nipples: 32 -> 55, 56; Belly: 32 -> 48; Labia: 49 -> 58). Uncheck if you are updating and want to keep your existing HidePiercing.ini.</description>
+                            <files>
+                                <file source="config\HidePiercing.ini" destination="SKSE\Plugins\HidePiercing.ini" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Recommended" />
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+    </installSteps>
+</config>
