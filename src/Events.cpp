@@ -2,9 +2,51 @@
 #include "Config.h"
 #include "SlotHider.h"
 
+#include <mutex>
+#include <unordered_map>
+
 namespace
 {
-    void QueueActorUpdate(RE::Actor* a_actor)
+    std::mutex g_retryMutex;
+    std::unordered_map<RE::FormID, std::pair<RE::ActorHandle, int>> g_pendingRetries;
+
+    void StepRetryTask(RE::FormID a_formID)
+    {
+        RE::ActorHandle handle;
+        bool keepGoing = false;
+        {
+            std::scoped_lock lock{ g_retryMutex };
+            auto it = g_pendingRetries.find(a_formID);
+            if (it == g_pendingRetries.end()) {
+                return;
+            }
+            handle = it->second.first;
+            it->second.second -= 1;
+            if (it->second.second <= 0) {
+                g_pendingRetries.erase(it);
+            } else {
+                keepGoing = true;
+            }
+        }
+
+        if (auto actor = handle.get()) {
+            SlotHider::UpdateActor(actor.get());
+        } else {
+            std::scoped_lock lock{ g_retryMutex };
+            g_pendingRetries.erase(a_formID);
+            return;
+        }
+
+        if (keepGoing) {
+            if (auto* taskInterface = SKSE::GetTaskInterface()) {
+                taskInterface->AddTask([a_formID]() {
+                    StepRetryTask(a_formID);
+                });
+            }
+        }
+    }
+
+    void QueueActorUpdate(RE::Actor* a_actor, int a_retryFrames = 15)
     {
         if (!a_actor) {
             return;
@@ -12,13 +54,32 @@ namespace
 
         SlotHider::UpdateActor(a_actor);
 
+        if (a_retryFrames <= 0) {
+            return;
+        }
+
+        const auto formID = a_actor->GetFormID();
         const auto handle = a_actor->GetHandle();
-        if (auto* taskInterface = SKSE::GetTaskInterface()) {
-            taskInterface->AddTask([handle]() {
-                if (auto actor = handle.get()) {
-                    SlotHider::UpdateActor(actor.get());
+        bool startChain = false;
+        {
+            std::scoped_lock lock{ g_retryMutex };
+            auto [it, inserted] = g_pendingRetries.emplace(formID, std::make_pair(handle, a_retryFrames));
+            if (inserted) {
+                startChain = true;
+            } else {
+                it->second.first = handle;
+                if (it->second.second < a_retryFrames) {
+                    it->second.second = a_retryFrames;
                 }
-            });
+            }
+        }
+
+        if (startChain) {
+            if (auto* taskInterface = SKSE::GetTaskInterface()) {
+                taskInterface->AddTask([formID]() {
+                    StepRetryTask(formID);
+                });
+            }
         }
     }
 
@@ -60,6 +121,36 @@ namespace
             if (a_event && a_event->loaded) {
                 if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_event->formID)) {
                     QueueActorUpdate(actor);
+                }
+            }
+            return RE::BSEventNotifyControl::kContinue;
+        }
+    };
+
+    class MenuOpenCloseEventSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+    {
+    public:
+        static MenuOpenCloseEventSink* GetSingleton()
+        {
+            static MenuOpenCloseEventSink singleton;
+            return &singleton;
+        }
+
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::MenuOpenCloseEvent* a_event,
+            RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+        {
+            if (a_event && !a_event->opening) {
+                const auto& name = a_event->menuName;
+                if (name == RE::InventoryMenu::MENU_NAME ||
+                    name == RE::ContainerMenu::MENU_NAME ||
+                    name == RE::FavoritesMenu::MENU_NAME ||
+                    name == RE::BarterMenu::MENU_NAME ||
+                    name == RE::GiftMenu::MENU_NAME ||
+                    name == RE::RaceSexMenu::MENU_NAME) {
+                    if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                        QueueActorUpdate(player, 10);
+                    }
                 }
             }
             return RE::BSEventNotifyControl::kContinue;
@@ -126,6 +217,11 @@ namespace Events
             logger::info("Registered TESEquipEvent and TESObjectLoadedEvent sinks.");
         } else {
             logger::error("Failed to get ScriptEventSourceHolder.");
+        }
+
+        if (auto* ui = RE::UI::GetSingleton()) {
+            ui->AddEventSink<RE::MenuOpenCloseEvent>(MenuOpenCloseEventSink::GetSingleton());
+            logger::info("Registered MenuOpenCloseEvent sink.");
         }
     }
 

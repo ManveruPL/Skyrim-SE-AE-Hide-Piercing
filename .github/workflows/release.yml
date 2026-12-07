@@ -1,0 +1,82 @@
+name: Release FOMOD
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Cache vcpkg archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.LOCALAPPDATA }}\vcpkg\archives
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-
+
+      - name: Configure and build (with SKSE Menu)
+        shell: pwsh
+        run: |
+          cmake -B build-with-menu -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DENABLE_SKSE_MENU=ON `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          cmake --build build-with-menu --config Release
+
+      - name: Configure and build (without SKSE Menu)
+        shell: pwsh
+        run: |
+          cmake -B build-no-menu -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DENABLE_SKSE_MENU=OFF `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          cmake --build build-no-menu --config Release
+
+      - name: Stage and zip FOMOD installer
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart("v")
+          $stage = "release_stage"
+
+          New-Item -ItemType Directory -Path "$stage\fomod" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$stage\config" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$stage\variants\with_menu\SKSE\Plugins" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$stage\variants\no_menu\SKSE\Plugins" -Force | Out-Null
+
+          $infoXml = (Get-Content "fomod\info.xml" -Raw) -replace "<Version>.*?</Version>", "<Version>$ver</Version>"
+          Set-Content -Path "$stage\fomod\info.xml" -Value $infoXml -Encoding UTF8 -NoNewline
+
+          Copy-Item "fomod\ModuleConfig.xml" "$stage\fomod\ModuleConfig.xml" -Force
+          Copy-Item "config\HidePiercing.ini" "$stage\config\HidePiercing.ini" -Force
+          Copy-Item "build-with-menu\HidePiercing.dll" "$stage\variants\with_menu\SKSE\Plugins\HidePiercing.dll" -Force
+          Copy-Item "build-no-menu\HidePiercing.dll" "$stage\variants\no_menu\SKSE\Plugins\HidePiercing.dll" -Force
+
+          $zipName = "HidePiercing-$tag-FOMOD.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipName -CompressionLevel Optimal
+          Write-Host "Created $zipName"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HidePiercing-${{ github.ref_name }}-FOMOD.zip
+          generate_release_notes: true
