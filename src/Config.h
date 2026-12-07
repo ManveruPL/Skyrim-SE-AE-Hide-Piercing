@@ -60,11 +60,16 @@ public:
     [[nodiscard]] bool ApplyToNPCs() const;
     void SetApplyToNPCs(bool a_apply);
 
+    [[nodiscard]] bool IgnoreNonPlayableTriggers() const;
+    void SetIgnoreNonPlayableTriggers(bool a_ignore);
+
     [[nodiscard]] std::uint32_t GetToggleHotkey() const;
     void SetToggleHotkey(std::uint32_t a_hotkey);
 
     [[nodiscard]] std::vector<RuleConfig> GetRules() const;
     void SetRule(std::size_t a_index, RuleConfig a_rule);
+
+    [[nodiscard]] bool IsBuiltInNudeForm(RE::FormID a_formID) const;
 
     [[nodiscard]] static constexpr std::optional<std::uint32_t> SkyrimSlotToBipedIndex(std::uint32_t a_slot) noexcept
     {
@@ -107,7 +112,9 @@ private:
     bool _enabled = true;
     bool _applyToPlayer = true;
     bool _applyToNPCs = true;
+    bool _ignoreNonPlayableTriggers = true;
     std::uint32_t _toggleHotkey = 0;
 
     std::vector<RuleConfig> _rules;
+    std::unordered_set<RE::FormID> _builtInNudeFormIDs;
 };

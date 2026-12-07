@@ -227,6 +227,12 @@ namespace
             config.SetApplyToNPCs(applyNPCs);
             QueueRefreshAll();
         }
+        ImGuiMCP::SameLine();
+        bool ignoreNonPlayable = config.IgnoreNonPlayableTriggers();
+        if (ImGuiMCP::Checkbox("Ignore Non-Playable Triggers", &ignoreNonPlayable)) {
+            config.SetIgnoreNonPlayableTriggers(ignoreNonPlayable);
+            QueueRefreshAll();
+        }
 
         int hotkey = static_cast<int>(config.GetToggleHotkey());
         if (ImGuiMCP::InputInt("Toggle Hotkey (DXScanCode, 0 = off)", &hotkey)) {

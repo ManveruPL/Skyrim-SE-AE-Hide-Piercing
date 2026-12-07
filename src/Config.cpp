@@ -251,6 +251,7 @@ void Config::Load(const std::filesystem::path& a_path)
     _enabled = ini.GetBoolValue("General", "Enabled", true);
     _applyToPlayer = ini.GetBoolValue("General", "ApplyToPlayer", true);
     _applyToNPCs = ini.GetBoolValue("General", "ApplyToNPCs", true);
+    _ignoreNonPlayableTriggers = ini.GetBoolValue("General", "IgnoreNonPlayableTriggers", true);
     _toggleHotkey = static_cast<std::uint32_t>(ini.GetLongValue("General", "ToggleHotkey", 0));
 
     auto loadRuleSection = [&](const char* a_section, RuleConfig& a_rule) {
@@ -334,6 +335,7 @@ void Config::Save(const std::filesystem::path& a_path) const
     ini.SetBoolValue("General", "Enabled", _enabled);
     ini.SetBoolValue("General", "ApplyToPlayer", _applyToPlayer);
     ini.SetBoolValue("General", "ApplyToNPCs", _applyToNPCs);
+    ini.SetBoolValue("General", "IgnoreNonPlayableTriggers", _ignoreNonPlayableTriggers);
     ini.SetLongValue("General", "ToggleHotkey", static_cast<long>(_toggleHotkey));
 
     for (const auto& rule : _rules) {
@@ -411,6 +413,15 @@ void Config::ResolveForms()
     if (!dataHandler) {
         logger::warn("TESDataHandler unavailable during ResolveForms.");
         return;
+    }
+
+    _builtInNudeFormIDs.clear();
+    if (const auto slNude = dataHandler->LookupFormID(0x18715, "SexLab.esm"); slNude != 0) {
+        _builtInNudeFormIDs.insert(slNude);
+        logger::info("Detected SexLabNudeSuit ({:08X}) -> ignored as naked state.", slNude);
+    }
+    if (const auto* slNudeEdid = RE::TESForm::LookupByEditorID<RE::TESObjectARMO>("SexLabNudeSuit")) {
+        _builtInNudeFormIDs.insert(slNudeEdid->GetFormID());
     }
 
     for (auto& rule : _rules) {
@@ -500,6 +511,18 @@ void Config::SetApplyToNPCs(bool a_apply)
     _applyToNPCs = a_apply;
 }
 
+bool Config::IgnoreNonPlayableTriggers() const
+{
+    std::scoped_lock lock{ _mutex };
+    return _ignoreNonPlayableTriggers;
+}
+
+void Config::SetIgnoreNonPlayableTriggers(bool a_ignore)
+{
+    std::scoped_lock lock{ _mutex };
+    _ignoreNonPlayableTriggers = a_ignore;
+}
+
 std::uint32_t Config::GetToggleHotkey() const
 {
     std::scoped_lock lock{ _mutex };
@@ -528,4 +551,10 @@ void Config::SetRule(std::size_t a_index, RuleConfig a_rule)
         _rules[a_index] = std::move(a_rule);
     }
     ResolveForms();
+}
+
+bool Config::IsBuiltInNudeForm(RE::FormID a_formID) const
+{
+    std::scoped_lock lock{ _mutex };
+    return _builtInNudeFormIDs.contains(a_formID);
 }

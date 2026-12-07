@@ -19,7 +19,23 @@ namespace
             }
         }
         const auto formID = a_armor->GetFormID();
-        return formID == 0x00000D64 || formID == 0x00000D67;
+        if (formID == 0x00000D64 || formID == 0x00000D67) {
+            return true;
+        }
+        const auto& config = Config::GetSingleton();
+        if (config.IsBuiltInNudeForm(formID)) {
+            return true;
+        }
+        if (!a_armor->GetPlayable()) {
+            if (config.IgnoreNonPlayableTriggers()) {
+                return true;
+            }
+            const char* name = a_armor->GetName();
+            if (!name || name[0] == '\0') {
+                return true;
+            }
+        }
+        return false;
     }
 
     bool IsRuleTriggerActive(
